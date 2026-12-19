@@ -1,0 +1,15 @@
+#[total]
+pub fn next(n: u8) -> u8
+    requires { n < 255 }
+    ensures { result ≡ n + 1 }
+{
+    n + 1
+}
+
+#[total]
+pub fn admit(n: u8) -> Option<u8>
+    ensures full { n ≡ 255 → result ≡ None }
+    ensures room { n < 255 → result ≡ Some (n + 1) }
+{
+    if n == 255 { None } else { Some(next(n)) }
+}

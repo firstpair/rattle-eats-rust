@@ -1,0 +1,79 @@
+<section id="question">
+<p class="number">01 &nbsp; / &nbsp; The question</p>
+<h2>If you leave out the proofs,<br>do you get Rust?</h2>
+<p class="lead">You can write a program in a <code>.rs</code> file, give it to Rattle, and get a machine-checked safety proof without writing a line of proof yourself. You can also tell Rattle to skip proofs entirely. Those two decisions have very different consequences.</p>
+<p>Take a word counter. The example shipped with Rattle strips punctuation, folds words to lowercase and counts them in a vector. A Rust programmer will recognize the structs, iterators and borrows. Rattle’s guide reports that the compiler can prove the program safe automatically.</p>
+<p>Now imagine that the counter drops the last word in every sentence. It can still read and write memory safely. To rule out that mistake, we need to say what a correct count means and establish that the program returns it.</p>
+<aside><b>Three questions to keep separate</b>
+<ol><li>Which language rules apply to this file?</li><li>Did the build check the proofs?</li><li>What did those proofs establish?</li></ol></aside>
+<p>The first question concerns the dialect. The second concerns the build. The third concerns the specification. A filename can answer only the first.</p>
+</section>
+<section id="dialect">
+<p class="number">02 &nbsp; / &nbsp; The dialect</p>
+<h2>Where the Rust goes</h2>
+<p>A file ending in <code>.rs</code> selects Rattle’s Rust dialect. A <code>.rt</code> module can select it too, with <code>#![dialect(Rust)]</code>. That gives you a way to add contracts while keeping the arithmetic and resource rules you started with.</p>
+<div class="flow" aria-label="How Rattle processes source files"><div><strong>.rs</strong>Rust dialect</div><div><strong>.rt</strong>Native or Rust dialect</div><span>↓ &nbsp; Rattle front end &nbsp; ↓</span><div class="wide">Shared borrow checker, intermediate representation and backends</div></div>
+<p>The front end translates Rust-dialect constructs into ordinary Rattle. The rest of the compiler sees one language. The translation itself belongs to the trusted front end. A successful safety proof does not establish that the translation agrees with Rust’s compiler on every input.</p>
+<h3>Will a Cargo project build unchanged?</h3>
+<p>Don’t assume so. Rattle has its own libraries and build tools. Its dialect restricts some moves out of arrays and boxes, some trait lookups and certain macro uses. Even a familiar spelling can behave differently. For example, in a Rattle <code>.rs</code> crate root, <code>#![no_std]</code> leaves the library choice to the build.</p>
+<aside><b>A porting test</b><p>Look for a pattern that moves one non-copyable element out of an array. Rattle’s dialect treats that move as moving all the elements. Code that then reads a different element can fail before the prover gets involved.</p></aside>
+</section>
+<section id="ownership">
+<p class="number">03 &nbsp; / &nbsp; Ownership</p>
+<h2>May I walk away?</h2>
+<p class="lead">Suppose a café gives you a ticket when you pay. If you forget it in your coat, nobody gets the coffee. Can the program forget a ticket too?</p>
+<p>Most Rust values are <em>affine</em>. You may move a non-copyable value at most once, and you may let it go out of scope. In native Rattle the default is <em>linear</em>. Every path that returns normally must account for the value.</p>
+<table><thead><tr><th>Kind in Rattle</th><th>What can happen to the ticket?</th></tr></thead><tbody>
+<tr><td>Linear</td><td>Redeem it, cancel it or hand it on. Silently losing it is an error.</td></tr>
+<tr><td><code>Drop</code></td><td>Let it go out of scope. A destructor can run at that point.</td></tr>
+<tr><td><code>Copy</code></td><td>Duplicate it freely. Appropriate for a ticket number, risky for the right to collect a drink.</td></tr>
+</tbody></table>
+<p>Rattle’s Rust dialect makes declared types droppable by default. Native Rattle also applies linearity to generic parameters. A function that discards a value of an arbitrary type <code>T</code> needs a <code>T: Drop</code> bound.</p>
+<aside><b>The limit of that guarantee</b><p>Using the ticket exactly once still leaves room to serve the wrong coffee. The connection between the ticket and the drink belongs in a contract.</p></aside>
+</section>
+<section id="comparison">
+<p class="number">04 &nbsp; / &nbsp; Field guide</p>
+<h2>Same expression, different promises</h2>
+<p>Consider an ordinary unsigned eight-bit addition. Both operands fit. Their sum might not. What happens when you add one to 255?</p>
+<table><thead><tr><th>Environment</th><th>At the boundary</th></tr></thead><tbody>
+<tr><td>Rust</td><td>For runtime addition, overflow checks cause a panic. With checks disabled the result wraps to zero.</td></tr>
+<tr><td>Rust dialect</td><td>Overflow triggers a panic. In Rattle a panic aborts the process without unwinding.</td></tr>
+<tr><td>Native Rattle</td><td>Ordinary addition carries an obligation to prove the result fits. A verified path must rule out this overflow.</td></tr>
+</tbody></table>
+<h3>Other differences a port can expose</h3>
+<dl>
+<dt>Borrowing</dt><dd>Rattle tracks loans separately along control-flow paths. Returning a borrow in one branch can leave another branch free to use the value.</dd>
+<dt>Traits</dt><dd>Rattle permits named implementations. A point can have an ordering by x and another by y. A handwritten ordering must satisfy its laws, including transitivity.</dd>
+<dt>Generics</dt><dd>Rattle can share one implementation across types, passing sizes and methods at runtime. It can also specialize. A generic proof covers all types satisfying its bounds.</dd>
+<dt>Unsafe code</dt><dd>In Rust the programmer must uphold the safety conditions of unsafe operations. In a proved Rattle build, the logic takes over where borrowing alone falls short. Check the reported axioms as well.</dd>
+</dl>
+</section>
+<section id="build">
+<p class="number">05 &nbsp; / &nbsp; The build</p>
+<h2>Who did the proving?</h2>
+<p class="lead">A directory with no handwritten proofs tells you very little. The compiler may have done all the work.</p>
+<p>Read across each row to see what the build establishes. The file extension alone cannot tell you whether the program was verified.</p>
+<div id="picker" hidden></div>
+<table id="modes"><thead><tr><th>File</th><th>Build</th><th>What the build establishes</th></tr></thead><tbody>
+<tr><td><code>.rs</code></td><td>Proved</td><td>The Rust dialect is active. Rattle can discharge safety obligations automatically. Some programs still need help.</td></tr>
+<tr><td><code>.rt</code></td><td>Proved</td><td>Native rules apply by default. You can state and prove additional properties, including postconditions and termination.</td></tr>
+<tr><td>Either</td><td>Unproved</td><td>The dialect stays the same. Proof checking is skipped. Even code written entirely in the safe fragment can corrupt memory.</td></tr>
+</tbody></table>
+<p>The fast iteration command is <code>rattle build --unproved</code>. It supports incremental work and watching files. Run a proved build again before relying on a safety verdict. A verified crate cannot depend on a crate built with <code>proved = False</code>.</p>
+<aside><b>Read the claim literally</b><p>A safety proof alone can allow a panic, an infinite loop or an incorrect answer. A promise that a function terminates, never panics or returns the expected count needs its own justification.</p></aside>
+</section>
+<section id="start">
+<p class="number">06 &nbsp; / &nbsp; A first port</p>
+<h2>Start with one function</h2>
+<p>Pick a piece of Rust small enough that you can explain the answer on paper. A word counter is ideal. Agree on what counts as a word before you try to prove anything about it.</p>
+<ol class="steps">
+<li><b>Try the Rust dialect.</b> Start with a <code>.rs</code> module. Check its imports and dependencies against Rattle’s libraries. Keep a few known inputs and outputs for comparison.</li>
+<li><b>Ask for a proved build.</b> See which obligations the compiler can solve. Read the verdict and any assumptions it reports.</li>
+<li><b>Make room for a contract.</b> Rename the module to <code>.rt</code> and select <code>#![dialect(Rust)]</code> if you want to retain the dialect. A <code>.rs</code> file cannot contain a handwritten contract.</li>
+<li><b>Specify one result.</b> For each normalized word, the reported count should equal its number of occurrences. State that property precisely and use AnTT, Rattle’s proof assistant, for the obligations automation leaves open.</li>
+</ol>
+<p>If you know Lean, the change of language matters here. The executable function stays in Rattle. Its specification and the reasoning that justifies it can live alongside the code in separate AnTT modules.</p>
+<p>Now try the bug from the opening page. A counter that loses the final word may pass the safety check. A proof of the counting property has to account for that word.</p>
+<footer><b>Sources &amp; further reading</b><p>Based on Anthropic’s initial Rattle release, <code>3237c1496</code>. The examples describe documented behavior. No compatibility benchmark was run.</p>
+<nav><a href="@SRC@docs/GUIDE.md">Language guide</a> · <a href="@SRC@tests/dialect/README.md">Rust dialect</a> · <a href="@SRC@docs/REFERENCE.md">Reference</a> · <a href="@SRC@README.md">Build guarantees</a> · <a href="@SRC@tests/first_programs/word_frequency/src/main.rt">Word counter</a></nav></footer>
+</section>

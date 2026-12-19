@@ -1,0 +1,1 @@
+Follow FIRSTPAIR.md and ~/src/firstpair/AGENTS.md. Before editing Rattle or AnTT, read the matching skills in ../rattle/skills. Keep examples executable and synchronized via scripts/prepare.py. Use the original café portrait and introduction in Dudley editions.

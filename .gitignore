@@ -1,0 +1,7 @@
+/build/
+/dist/
+/dist-dudley/
+/examples/bazel-*
+/examples/MODULE.bazel.lock
+.DS_Store
+/dudley/dist/

@@ -1,0 +1,20 @@
+from Prim.Native.Nat use ℕ, ◌+◌
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+total : List ℕ → ℕ
+total [] = 0
+total (x ∷ xs) = x + total xs
+
+scan : ℕ → List ℕ → ℕ
+scan a [] = a
+scan a (x ∷ xs) = scan (a + x) xs
+
+scan-eq : (xs : List ℕ) (a : ℕ) → scan a xs ≡ a + total xs
+unfolding scan total
+scan-eq [] a = omega
+scan-eq (x ∷ xs) a = omega (scan-eq xs (a + x))
+
+example-nine : scan 7 [ 1, 0, 1 ] ≡ 9
+unfolding scan
+example-nine = refl

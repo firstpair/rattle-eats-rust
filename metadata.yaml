@@ -1,0 +1,9 @@
+title: Rattle Eats Rust
+subtitle: Formal Verification from Rust and Lean to AnTT and the x86 Model
+author: Alexy Khrabrov
+title_stem: rattle-eats-rust
+publisher: First Pair Press
+lang: en-US
+cover_image: cover/original.png
+headboard_image: cover/rattle-eats-rust-headboard.png
+description: How much Rust survives the trip through a compiler that checks proofs? Count the café orders in Rust, prove the same accumulator law in Lean and AnTT, and follow a Rattle contract down to the x86 model. In the Dudley Edition a regular on West 72nd Street wants to know what happened to the 256th cup.
