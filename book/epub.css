@@ -1,0 +1,10 @@
+/* Keep the reading surface white across the full viewport. */
+html, body, body section, body article, body main {
+  background-color: #fff;
+  color: #000;
+}
+body p, body li, body td, body a, body code, body pre code {
+  color: #000;
+}
+body a { text-decoration: underline; }
+body th a, body th code { color: inherit; }

@@ -6,7 +6,7 @@
   "stem": "rattle-eats-rust",
   "version": {
     "source": "literal",
-    "value": "1.0.0"
+    "value": "1.0.1"
   },
   "edition": "full",
   "dist": "dist",
@@ -29,6 +29,7 @@
   },
   "epub": {
     "args": [
+      "--css", "${repoRoot}/book/epub.css",
       "--epub-cover-image",
       "${repoRoot}/cover/original.png"
     ],
